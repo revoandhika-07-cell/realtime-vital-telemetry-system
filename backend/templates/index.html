@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor Jantung &amp; SpO₂ · Kelompok 4</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2362c0fb'/%3E%3Cstop offset='1' stop-color='%232f72dc'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(4 4.5)' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3Cpath d='M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tampilan="monitor">
+  <div class="app">
+    <!-- Header: menempel di atas saat halaman digulir -->
+    <header class="topbar" id="topbar">
+      <a class="brand" href="#monitor">
+        <svg viewBox="0 0 24 24" class="ikon brand__ikon" aria-hidden="true">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+        </svg>
+        <span>MonitorJantung</span>
+      </a>
+
+      <nav class="nav" aria-label="Bagian halaman">
+        <a class="nav__item is-aktif" href="#monitor" data-tampilan="monitor" title="Halaman Utama Monitor">Monitor</a>
+      </nav>
+
+      <div class="topbar__kanan">
+        <button type="button" class="tombol-bulat" id="tombol-alarm" data-status="bisu"
+                title="Suara Pembacaan Hasil (TTS): Klik untuk menyalakan atau mematikan">
+          <svg viewBox="0 0 24 24" class="ikon ikon-alarm ikon-alarm--nyala" aria-hidden="true">
+            <path d="M10.27 21a2 2 0 0 0 3.46 0"/>
+            <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>
+          </svg>
+          <svg viewBox="0 0 24 24" class="ikon ikon-alarm ikon-alarm--bisu" aria-hidden="true">
+            <path d="M10.27 21a2 2 0 0 0 3.46 0"/>
+            <path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/>
+            <path d="M8.67 3.04A6 6 0 0 1 18 8c0 2.08.3 3.6.75 4.75"/>
+            <path d="m2 2 20 20"/>
+          </svg>
+          <span class="tombol-bulat__lencana" aria-hidden="true"></span>
+          <span class="sr-only" id="tombol-alarm-label">Suara Hasil</span>
+        </button>
+        <button type="button" class="tombol-bulat" id="tombol-layar" title="Layar penuh">
+          <svg viewBox="0 0 24 24" class="ikon ikon-layar ikon-layar--masuk" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <svg viewBox="0 0 24 24" class="ikon ikon-layar ikon-layar--keluar" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+          <span class="sr-only">Layar penuh</span>
+        </button>
+        <div class="tim" aria-label="Kelompok 4">
+          <span class="tim__nama">Kelompok</span>
+          <span class="tim__avatar" aria-hidden="true">4</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero: judul, tombol sesi, kartu status -->
+    <section class="hero" id="monitor">
+      <div class="hero__teks">
+        <p class="hero__eyebrow" id="hero-eyebrow">ELEKTRONIKA MEDIS</p>
+        <h1 class="hero__judul">Cek Detak Jantung &amp; SpO<sub>2</sub> Anda</h1>
+        <div class="hero__aksi">
+          <button type="button" class="tombol tombol--gelap" id="tombol-mulai">
+            <svg viewBox="0 0 24 24" class="ikon" aria-hidden="true"><polygon points="7 4 19 12 7 20 7 4"/></svg>
+            Play
+          </button>
+          <button type="button" class="tombol tombol--terang" id="tombol-stop">
+            <svg viewBox="0 0 24 24" class="ikon" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="2"/></svg>
+            Stop
+          </button>
+          <button type="button" class="tombol tombol--terang" id="tombol-reset">
+            <svg viewBox="0 0 24 24" class="ikon" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span id="tombol-reset-teks">Reset</span>
+          </button>
+          <button type="button" class="tombol tombol--terang" id="tombol-export"
+                  title="Unduh data pengukuran dan identitas subjek ke file CSV">
+            <svg viewBox="0 0 24 24" class="ikon" aria-hidden="true">
+              <path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Kartu kaca status: koneksi + sensor + siklus pengukuran ESP32 -->
+      <div class="status" id="sensor" data-mode="menghubungkan" aria-live="polite">
+        <div class="status__atas">
+          <span class="status__label">Status sistem <span class="status__url" id="sumber-data">/ws/dashboard</span></span>
+          <span class="status__koneksi" id="koneksi" data-status="menghubungkan">
+            <span class="status__titik" aria-hidden="true"></span>
+            <span id="koneksi-label">Menghubungkan</span>
+          </span>
+        </div>
+        <div class="status__utama">
+          <span class="status__ikon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode ikon--putar" data-untuk="menghubungkan menunggu">
+              <path d="M21 12a9 9 0 1 1-6.22-8.56"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="terputus">
+              <path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>
+              <path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.52"/>
+              <path d="M2 8.82a15 15 0 0 1 4.18-2.64"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/>
+              <path d="m2 2 20 20"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="basi">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
+              <path d="M12 9v4"/><path d="M12 17h.01"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="tanpa-jari">
+              <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+              <path d="M2 16h.01"/><path d="M21.8 16c.2-2 .13-5.35 0-6"/>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="dihentikan">
+              <circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/>
+            </svg>
+            <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="ok">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+            </svg>
+          </span>
+          <strong class="status__judul" id="sensor-judul">Menghubungkan…</strong>
+        </div>
+        <div class="status__bawah">
+          <span class="status__pill">
+            <span class="status__pill-titik" aria-hidden="true"></span>
+            <span id="sensor-info">Menunggu koneksi ke server Flask</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Semua kartu utama di halaman Monitor -->
+    <main class="kisi">
+      <!-- Kartu BPM -->
+      <article class="kartu vital vital--bpm" id="kartu-bpm" data-status="netral">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Detak Jantung</h2>
+            <p class="kartu__sub">Denyut per menit</p>
+          </div>
+          <span class="ikon-bulat" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ikon">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+          </span>
+        </header>
+        <div class="vital__nilai">
+          <span class="vital__bacaan">
+            <span class="vital__angka" id="nilai-bpm">--</span>
+            <span class="vital__satuan">bpm</span>
+          </span>
+          <div class="vital__kaki">
+            <span class="status-teks"><span class="status-teks__titik" aria-hidden="true"></span><span id="status-bpm">Standby</span></span>
+            <span class="vital__rentang" id="rentang-bpm"></span>
+          </div>
+        </div>
+        <div class="bar" aria-hidden="true">
+          <div class="bar__jalur" id="bar-bpm-jalur"></div>
+          <span class="bar__penanda" id="bar-bpm-penanda" hidden></span>
+        </div>
+      </article>
+
+      <!-- Kartu SpO2 -->
+      <article class="kartu vital vital--spo2" id="kartu-spo2" data-status="netral">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Saturasi Oksigen</h2>
+            <p class="kartu__sub">SpO<sub>2</sub> dalam darah</p>
+          </div>
+          <span class="ikon-bulat" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ikon">
+              <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+            </svg>
+          </span>
+        </header>
+        <div class="vital__nilai">
+          <span class="vital__bacaan">
+            <span class="vital__angka" id="nilai-spo2">--</span>
+            <span class="vital__satuan">%</span>
+          </span>
+          <div class="vital__kaki">
+            <span class="status-teks"><span class="status-teks__titik" aria-hidden="true"></span><span id="status-spo2">Standby</span></span>
+            <span class="vital__rentang" id="rentang-spo2"></span>
+          </div>
+        </div>
+        <div class="bar" aria-hidden="true">
+          <div class="bar__jalur" id="bar-spo2-jalur"></div>
+          <span class="bar__penanda" id="bar-spo2-penanda" hidden></span>
+        </div>
+      </article>
+
+      <!-- Gelombang PPG -->
+      <article class="kartu ppg">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Gelombang PPG</h2>
+            <p class="kartu__sub">Sinyal inframerah (IR) · <span id="ppg-jendela">8</span> detik terakhir</p>
+          </div>
+          <div class="kartu__aksi">
+            <span class="pill-abu pill-live" id="ppg-live" data-aktif="tidak">
+              <span class="pill-live__titik" aria-hidden="true"></span>
+              <span id="ppg-live-teks">STANDBY</span>
+            </span>
+            <span class="pill-abu" id="ppg-laju">— sampel/dtk</span>
+          </div>
+        </header>
+
+        <div class="ppg__grafik">
+          <canvas id="ppg-canvas" aria-label="Grafik gelombang PPG"></canvas>
+          <div class="ppg__overlay" id="ppg-overlay" data-mode="dihentikan">
+            <div class="ppg__overlay-isi">
+              <span class="ikon-bulat ikon-bulat--besar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="terputus">
+                  <path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>
+                  <path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.52"/>
+                  <path d="M2 8.82a15 15 0 0 1 4.18-2.64"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/>
+                  <path d="m2 2 20 20"/>
+                </svg>
+                <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="tanpa-jari">
+                  <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                  <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                  <path d="M2 16h.01"/><path d="M21.8 16c.2-2 .13-5.35 0-6"/>
+                  <path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/>
+                </svg>
+                <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="tanpa-sinyal">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+                <svg viewBox="0 0 24 24" class="ikon ikon-mode" data-untuk="dihentikan">
+                  <circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/>
+                </svg>
+              </span>
+              <strong id="ppg-overlay-judul">Sistem Standby</strong>
+              <span id="ppg-overlay-info">Isi identitas lalu tekan Play untuk memulai pengukuran</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ppg__sumbu" aria-hidden="true">
+          <span><span class="ppg__sumbu-jendela">8</span> detik lalu</span>
+          <span>sekarang</span>
+        </div>
+      </article>
+
+      <!-- Statistik sesi -->
+      <article class="kartu statistik">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Statistik Sesi</h2>
+            <p class="kartu__sub">Ringkasan pembacaan aktif</p>
+          </div>
+          <span class="kartu__tautan" id="stat-durasi">Durasi 00:00</span>
+        </header>
+        <div class="statistik__isi">
+          <div class="statistik__blok">
+            <span class="statistik__label">Detak jantung</span>
+            <p class="statistik__utama"><span class="statistik__angka" id="stat-bpm-rata">--</span><span class="statistik__satuan">bpm rata-rata</span></p>
+            <p class="statistik__minmaks">Min <b id="stat-bpm-min">--</b> · Maks <b id="stat-bpm-maks">--</b></p>
+          </div>
+          <div class="statistik__blok">
+            <span class="statistik__label">Saturasi oksigen</span>
+            <p class="statistik__utama"><span class="statistik__angka" id="stat-spo2-rata">--</span><span class="statistik__satuan">% rata-rata</span></p>
+            <p class="statistik__minmaks">Min <b id="stat-spo2-min">--</b> · Maks <b id="stat-spo2-maks">--</b></p>
+          </div>
+        </div>
+        <p class="kartu__catatan" id="stat-jumlah">Belum ada data tersimpan.</p>
+      </article>
+
+      <!-- Tren -->
+      <article class="kartu tren">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Tren <span id="tren-menit">5</span> Menit Terakhir</h2>
+            <p class="tren__ringkas"><span class="tren__angka" id="tren-nilai">--</span> <span class="tren__satuan" id="tren-satuan">bpm rata-rata</span></p>
+          </div>
+          <div class="kartu__aksi">
+            <div class="segmen" role="group" aria-label="Parameter tren">
+              <button type="button" class="segmen__item is-aktif" data-param="bpm">BPM</button>
+              <button type="button" class="segmen__item" data-param="spo2">SpO<sub>2</sub></button>
+            </div>
+          </div>
+        </header>
+        <div class="tren__grafik">
+          <canvas id="tren-canvas" aria-label="Grafik tren"></canvas>
+          <p class="tren__kosong" id="tren-kosong">Belum ada data dalam <span class="tren-menit-teks">5</span> menit terakhir</p>
+        </div>
+      </article>
+
+      <!-- Data subjek (identitas pembacaan) -->
+      <article class="kartu subjek">
+        <header class="kartu__kepala">
+          <div>
+            <h2 class="kartu__judul">Identitas Subjek</h2>
+            <p class="kartu__sub">Digunakan untuk identifikasi hasil &amp; suara TTS</p>
+          </div>
+        </header>
+        <div class="form-baris">
+          <label class="isian">
+            <span class="isian__label">Nama</span>
+            <input type="text" id="input-nama" maxlength="60" autocomplete="off" placeholder="Nama subjek">
+          </label>
+          <label class="isian isian--kecil">
+            <span class="isian__label">Usia (tahun)</span>
+            <input type="number" id="input-umur" min="1" max="120" inputmode="numeric" placeholder="—">
+          </label>
+        </div>
+        <ul class="ringkas">
+          <li><span>Mulai rekam</span><b id="sesi-mulai">—</b></li>
+          <li><span>Jumlah pembacaan</span><b id="sesi-jumlah">0</b></li>
+          <li><span>Hasil akhir selesai</span><b id="sesi-valid">0</b></li>
+        </ul>
+        <div class="subjek__info">
+          <span class="ikon-bulat ikon-bulat--kecil" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ikon">
+              <path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>
+            </svg>
+          </span>
+          <p>Isi <b>Nama</b> dan <b>Usia</b> sebelum menekan <b>Play</b>. File CSV berisi rekaman pembacaan dari ESP32 beserta identitas subjek, dan dapat diunduh melalui tombol <b>Export CSV</b>.</p>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Notifikasi singkat -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Library lokal (tanpa CDN) -->
+  <script src="lib/smoothie/smoothie.js"></script>
+  <script src="lib/chartjs/chart.umd.min.js"></script>
+  <!-- Modul dashboard: urutan penting -->
+  <script src="js/config.js"></script>
+  <script src="js/connection.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/alarm.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

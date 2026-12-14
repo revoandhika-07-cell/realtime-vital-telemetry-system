@@ -1,0 +1,1072 @@
+/* ==========================================================================
+   Dashboard Monitoring Detak Jantung & SpO2 — Kelompok 4
+   Gaya mengikuti referensi: gradasi biru (tua -> langit -> hampir putih),
+   kartu putih membulat yang rapat, aksen hitam/abu-abu yang natural.
+   Semua aset lokal: font Manrope di lib/fonts, ikon SVG inline.
+   ========================================================================== */
+
+/* ---------- Font lokal (Manrope, SIL Open Font License) ---------- */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../lib/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../lib/fonts/manrope/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0,
+    U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- Token warna & ukuran ---------- */
+:root {
+  --teks: #151515;
+  --teks-2: #5c6066;
+  --teks-3: #8b8f97;
+  --kartu: #ffffff;
+  --abu: #f3f4f6;          /* lingkaran ikon, pill, isian */
+  --abu-2: #f6f7f9;        /* baris di dalam kartu */
+  --garis: #eeeff1;
+  --gelap: #151515;
+
+  --normal: #1f9d55;   --normal-bg: #e8f6ee;   --normal-bar: #66cf95;
+  --waspada: #d97706;  --waspada-bg: #fff3e0;  --waspada-bar: #f5b552;
+  --bahaya: #e5484d;   --bahaya-bg: #fdecec;   --bahaya-bar: #f08a8d;
+  --netral: #a3a8b0;
+
+  --jarak: 8px;                                   /* kartu rapat */
+  --radius: clamp(14px, 1.1vw, 18px);
+  --pad-kartu: clamp(16px, 1.6vw, 28px);
+  --kaca: rgba(255, 255, 255, 0.18);
+  --tinggi-header: 64px;
+  /* jarak "bagian atas -> kartu", proporsional terhadap tinggi layar (~17 px di 657p, ~28 px di 1080p) */
+  --jarak-atas: clamp(12px, 2.6vh, 32px);
+  /* jarak tepi halaman (kiri-kanan & atas-bawah), proporsional terhadap layar */
+  --tepi-x: clamp(14px, 1.8vw, 36px);
+  --tepi-y: clamp(12px, 2.2vh, 28px);
+}
+
+/* ---------- Dasar ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--teks);
+  background-color: #3a8fd5;
+  background-image: linear-gradient(180deg,
+    #2b5394 0%, #3069b6 18%, #3a8ad3 38%, #4fa6e4 56%, #8fcdf0 78%, #d3eefa 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+sub { font-size: 0.62em; vertical-align: -0.18em; line-height: 0; }
+[hidden] { display: none !important; }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.ikon {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+:focus-visible { outline: 2px solid #151515; outline-offset: 2px; }
+.topbar :focus-visible,
+.hero :focus-visible { outline-color: #fff; }
+
+/* ---------- Kerangka halaman ---------- */
+.app {
+  max-width: 2200px;
+  margin: 0 auto;
+  padding: var(--tepi-y) var(--tepi-x);
+}
+
+/* ========================================================================
+   HEADER
+   ======================================================================== */
+/* Header ikut turun saat halaman digulir (sticky).
+   Di atas halaman: transparan seperti referensi.
+   Saat digulir (kelas .is-menggulir, diatur ui.js): kaca biru blur. */
+.topbar {
+  position: sticky;
+  top: 8px;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--tinggi-header);
+  padding: 0 clamp(14px, 1.8vw, 34px);
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #fff;
+  transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.topbar.is-menggulir {
+  background-color: rgba(30, 64, 122, 0.6);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 34px -18px rgba(8, 28, 64, 0.65);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  font-size: clamp(17px, 1.35vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.brand__ikon { font-size: 1.45em; stroke-width: 1.8; }
+
+.nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+}
+.nav__item {
+  padding: 10px clamp(14px, 1.4vw, 24px);
+  border-radius: 999px;
+  font-size: clamp(13px, 0.95vw, 15px);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s;
+}
+.nav__item:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.nav__item.is-aktif { color: #fff; background: rgba(255, 255, 255, 0.2); }
+/* titik merah di menu Monitor bila ada status Bahaya saat membuka tampilan lain */
+.nav__item { position: relative; }
+.nav__item[data-alarm="ya"]::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bahaya);
+  box-shadow: 0 0 0 2px rgba(43, 83, 148, 0.9);
+  animation: kedip-lembut 1s ease-in-out infinite;
+}
+
+.topbar__kanan {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tombol-bulat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kaca);
+  color: #fff;
+  font-size: 18px;
+  transition: background-color 0.2s;
+}
+.tombol-bulat:hover { background: rgba(255, 255, 255, 0.28); }
+
+/* Tombol alarm: ikon & tanda sesuai status */
+.ikon-alarm--bisu,
+.ikon-layar--keluar { display: none; }
+.tombol-bulat[data-status="bisu"] .ikon-alarm--nyala { display: none; }
+.tombol-bulat[data-status="bisu"] .ikon-alarm--bisu { display: block; }
+.tombol-bulat[data-penuh="ya"] .ikon-layar--masuk { display: none; }
+.tombol-bulat[data-penuh="ya"] .ikon-layar--keluar { display: block; }
+.tombol-bulat__lencana {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(43, 83, 148, 0.9);
+  display: none;
+}
+.tombol-bulat[data-status="terkunci"] .tombol-bulat__lencana { display: block; }
+.tombol-bulat[data-berbunyi="ya"] {
+  background: var(--bahaya);
+  animation: denyut-alarm 1s ease-in-out infinite;
+}
+.tombol-bulat[data-berbunyi="ya"][data-status="bisu"] { animation: none; }
+
+.tim { display: flex; align-items: center; gap: 10px; }
+.tim__nama { font-size: 14px; font-weight: 500; white-space: nowrap; }
+/* Avatar kelompok: angka 4 di lingkaran bergradasi biru */
+.tim__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #5aaef0 0%, #2f6cc4 55%, #24498a 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 6px 14px -6px rgba(8, 28, 64, 0.6);
+  color: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px rgba(10, 30, 70, 0.35);
+}
+
+/* ========================================================================
+   HERO
+   ======================================================================== */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 33%, 560px);
+  align-items: end;
+  gap: 16px;
+  padding: var(--jarak-atas) clamp(14px, 1.8vw, 34px);
+  color: #fff;
+}
+.hero__eyebrow {
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 400;
+  opacity: 0.85;
+  margin-bottom: 8px;
+}
+.hero__judul {
+  font-size: clamp(28px, 2.7vw, 50px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+.hero__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(12px, 2.4vh, 28px);
+}
+
+/* Tombol pill (hitam & putih seperti referensi) */
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: clamp(40px, 3vw, 50px);
+  padding: 0 clamp(18px, 1.5vw, 26px);
+  border: 0;
+  border-radius: 999px;
+  font-size: clamp(13px, 0.95vw, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.1s, background-color 0.2s, opacity 0.2s;
+}
+.tombol .ikon { font-size: 1.2em; }
+.tombol:active:not(:disabled) { transform: scale(0.97); }
+.tombol:disabled { opacity: 0.45; cursor: not-allowed; }
+.tombol--gelap { background: var(--gelap); color: #fff; }
+.tombol--gelap:hover:not(:disabled) { background: #2a2a2a; }
+.tombol--terang { background: #fff; color: var(--teks); }
+.tombol--terang:hover:not(:disabled) { background: #f1f1f1; }
+.tombol--kecil { height: 44px; padding: 0 20px; font-size: 14px; }
+.tombol.is-konfirmasi { background: var(--bahaya); color: #fff; }
+
+/* Kartu kaca status: koneksi + sensor + data basi */
+.status {
+  padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.6vw, 28px);
+  border-radius: 18px;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 45%, rgba(150, 215, 255, 0.38) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 44px -28px rgba(10, 40, 90, 0.55);
+  color: #fff;
+}
+.status__atas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: clamp(11px, 0.85vw, 13px);
+}
+.status__label {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status__url {
+  margin-left: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.65;
+}
+.status__koneksi {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(12px, 0.9vw, 14px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status__titik {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fbbf24;
+}
+.status__koneksi[data-status="menghubungkan"] .status__titik { animation: kedip-lembut 1.2s ease-in-out infinite; }
+.status__koneksi[data-status="terhubung"] .status__titik { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3); }
+.status__koneksi[data-status="terputus"] .status__titik { background: #ff6b6b; animation: kedip-lembut 1s ease-in-out infinite; }
+
+.status__utama {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: clamp(10px, 1.6vh, 18px) 0 clamp(8px, 1.3vh, 14px);
+}
+.status__ikon { display: grid; place-items: center; font-size: clamp(20px, 1.6vw, 28px); }
+.status__judul {
+  font-size: clamp(20px, 1.75vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-align: center;
+}
+.status__bawah { display: flex; justify-content: center; }
+.status__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: clamp(12px, 0.85vw, 14px);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.status__pill-titik { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+
+.status[data-mode="ok"] .status__pill-titik { background: #4ade80; }
+.status[data-mode="tanpa-jari"] .status__pill { background: #fff; color: var(--teks); font-weight: 600; }
+.status[data-mode="tanpa-jari"] .status__pill-titik { background: var(--waspada); }
+.status[data-mode="tanpa-jari"] .status__ikon { animation: denyut-halus 1.6s ease-in-out infinite; }
+.status[data-mode="basi"] .status__pill { background: #f59e0b; font-weight: 600; }
+.status[data-mode="terputus"] .status__pill { background: var(--bahaya); font-weight: 600; }
+.status[data-mode="dihentikan"] .status__pill { background: rgba(0, 0, 0, 0.28); }
+
+/* Ikon yang tampil tergantung mode */
+.ikon-mode { display: none; }
+.status[data-mode="menghubungkan"] .ikon-mode[data-untuk~="menghubungkan"],
+.status[data-mode="menunggu"] .ikon-mode[data-untuk~="menunggu"],
+.status[data-mode="terputus"] .ikon-mode[data-untuk~="terputus"],
+.status[data-mode="basi"] .ikon-mode[data-untuk~="basi"],
+.status[data-mode="tanpa-jari"] .ikon-mode[data-untuk~="tanpa-jari"],
+.status[data-mode="dihentikan"] .ikon-mode[data-untuk~="dihentikan"],
+.status[data-mode="ok"] .ikon-mode[data-untuk~="ok"],
+.ppg__overlay[data-mode="terputus"] .ikon-mode[data-untuk~="terputus"],
+.ppg__overlay[data-mode="tanpa-jari"] .ikon-mode[data-untuk~="tanpa-jari"],
+.ppg__overlay[data-mode="tanpa-sinyal"] .ikon-mode[data-untuk~="tanpa-sinyal"],
+.ppg__overlay[data-mode="dihentikan"] .ikon-mode[data-untuk~="dihentikan"] {
+  display: block;
+}
+.ikon--putar { animation: putar 1s linear infinite; }
+
+/* ========================================================================
+   KISI KARTU
+   Semua kartu berada di satu grid; susunannya diatur per tampilan
+   (lihat bagian "Tampilan" dan "Responsif" di bawah).
+   ======================================================================== */
+.kisi {
+  display: grid;
+  gap: var(--jarak);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "bpm     spo2"
+    "ppg     ppg"
+    "stat    stat"
+    "tren    tren"
+    "subjek  subjek"
+    "banding banding";
+}
+.vital--bpm  { grid-area: bpm; }
+.vital--spo2 { grid-area: spo2; }
+.ppg         { grid-area: ppg; }
+.statistik   { grid-area: stat; }
+.tren        { grid-area: tren; }
+.subjek      { grid-area: subjek; }
+.banding     { grid-area: banding; }
+
+.kartu {
+  background: var(--kartu);
+  border-radius: var(--radius);
+  padding: var(--pad-kartu);
+  min-height: 0;
+  min-width: 0;
+}
+.kartu__kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kartu__judul {
+  font-size: clamp(15px, 1.2vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #1c1c1c;
+}
+.kartu__sub {
+  margin-top: 2px;
+  font-size: clamp(12px, 0.88vw, 15px);
+  color: var(--teks-3);
+}
+.kartu__aksi { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.kartu__tautan {
+  font-size: clamp(12px, 0.9vw, 14px);
+  font-weight: 500;
+  color: var(--teks-3);
+  white-space: nowrap;
+}
+.kartu__tautan--tombol {
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: color 0.2s;
+}
+.kartu__tautan--tombol:hover { color: var(--teks); text-decoration: underline; }
+.kartu__catatan { margin-top: 12px; font-size: 12.5px; color: var(--teks-3); }
+
+.ikon-bulat {
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 2.9vw, 52px);
+  height: clamp(38px, 2.9vw, 52px);
+  border-radius: 50%;
+  background: var(--abu);
+  color: #2b2b2b;
+  font-size: clamp(17px, 1.25vw, 22px);
+  flex: none;
+}
+.ikon-bulat--besar { width: 64px; height: 64px; font-size: 28px; }
+.ikon-bulat--kecil { width: 36px; height: 36px; font-size: 13px; font-weight: 600; }
+
+.pill-abu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--abu);
+  font-size: clamp(12px, 0.88vw, 14px);
+  font-weight: 500;
+  color: #2b2b2b;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pill-live { font-weight: 600; letter-spacing: 0.05em; }
+.pill-live__titik { width: 8px; height: 8px; border-radius: 50%; background: var(--netral); }
+.pill-live[data-aktif="ya"] .pill-live__titik { background: var(--normal); animation: kedip-lembut 1.4s ease-in-out infinite; }
+
+.tombol-ikon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--abu);
+  color: #2b2b2b;
+  font-size: 17px;
+  transition: background-color 0.2s;
+}
+.tombol-ikon:hover { background: #e6e7ea; }
+
+.segmen {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--abu);
+}
+.segmen__item {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--teks-2);
+}
+.segmen__item.is-aktif { background: #fff; color: var(--teks); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+/* ---------- Kartu vital ---------- */
+.vital { display: flex; flex-direction: column; transition: box-shadow 0.3s, background-color 0.3s; }
+
+/* Area angka mengisi sisa tinggi kartu; ukuran angka mengikuti area ini. */
+.vital__nilai {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  container-type: size;
+}
+.vital__bacaan {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.16em;
+  transition: opacity 0.3s;
+}
+.vital__angka {
+  font-size: clamp(56px, 7vw, 180px);
+  font-size: min(92cqh, 25cqw);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--teks);
+  transition: color 0.3s;
+}
+.vital__satuan {
+  font-size: clamp(18px, 1.7vw, 42px);
+  font-size: min(24cqh, 6.5cqw);
+  font-weight: 500;
+  color: var(--teks-3);
+}
+.vital__kaki {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+.status-teks {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  background: var(--abu);
+  font-size: clamp(14px, 1.15vw, 22px);
+  font-weight: 600;
+  color: var(--teks-2);
+  white-space: nowrap;
+  transition: background-color 0.3s, color 0.3s;
+}
+.status-teks__titik { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--netral); }
+.vital__rentang { font-size: clamp(12px, 0.88vw, 15px); color: var(--teks-3); }
+
+.vital[data-status="normal"] .status-teks { background: var(--normal-bg); color: var(--normal); }
+.vital[data-status="normal"] .status-teks__titik { background: var(--normal); }
+.vital[data-status="waspada"] .status-teks { background: var(--waspada-bg); color: var(--waspada); }
+.vital[data-status="waspada"] .status-teks__titik { background: var(--waspada); }
+.vital[data-status="waspada"] .vital__angka { color: #b45309; }
+.vital[data-status="waspada"] { box-shadow: inset 0 0 0 2px var(--waspada-bar); }
+.vital[data-status="bahaya"] .status-teks { background: var(--bahaya-bg); color: var(--bahaya); }
+.vital[data-status="bahaya"] .status-teks__titik { background: var(--bahaya); }
+.vital[data-status="bahaya"] .vital__angka { color: #d92d20; }
+.vital[data-status="bahaya"] {
+  box-shadow: inset 0 0 0 2px var(--bahaya);
+  animation: kedip-bahaya 1s ease-in-out infinite;     /* alarm visual */
+}
+
+.vital.is-basi .vital__bacaan { opacity: 0.28; }
+.vital.is-basi .status-teks { background: var(--waspada-bg); color: var(--waspada); }
+.vital.is-basi .status-teks__titik { background: var(--waspada); }
+.vital.is-kosong .vital__angka { color: #d3d6db; letter-spacing: -0.02em; }
+
+/* Ikon hati berdenyut mengikuti BPM (durasi diatur dari ui.js) */
+.vital--bpm.is-berdenyut .ikon-bulat .ikon { animation: denyut var(--durasi-denyut, 1s) ease-out infinite; }
+
+/* Bar rentang: abu-abu, segmen yang memuat nilai diberi warna */
+.bar { position: relative; height: 6px; margin-top: clamp(8px, 1.3vh, 14px); }
+.bar__jalur { display: flex; gap: 3px; height: 100%; }
+.bar__seg { height: 100%; border-radius: 999px; background: var(--garis); transition: background-color 0.3s; }
+.bar__seg.is-aktif[data-status="normal"] { background: var(--normal-bar); }
+.bar__seg.is-aktif[data-status="waspada"] { background: var(--waspada-bar); }
+.bar__seg.is-aktif[data-status="bahaya"] { background: var(--bahaya-bar); }
+.bar__penanda {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gelap);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -50%);
+  transition: left 0.6s ease;
+}
+.vital.is-basi .bar__penanda { opacity: 0.3; }
+
+/* ---------- Kartu grafik PPG ---------- */
+.ppg { display: flex; flex-direction: column; gap: clamp(10px, 1.4vh, 16px); }
+.ppg__grafik {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  border-radius: 12px;
+  background: #fafbfc;
+  overflow: hidden;
+}
+.ppg__grafik canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ppg__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(250, 251, 252, 0.9);
+  text-align: center;
+  animation: muncul 0.25s ease-out;
+}
+.ppg__overlay-isi { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 34em; }
+.ppg__overlay-isi .ikon-bulat { margin-bottom: 4px; }
+.ppg__overlay[data-mode="tanpa-jari"] .ikon-bulat {
+  background: var(--gelap);
+  color: #fff;
+  animation: denyut-halus 1.6s ease-in-out infinite;
+}
+.ppg__overlay[data-mode="terputus"] .ikon-bulat { background: var(--bahaya-bg); color: var(--bahaya); }
+.ppg__overlay-isi strong { font-size: clamp(19px, 1.7vw, 32px); font-weight: 500; letter-spacing: -0.015em; }
+.ppg__overlay-isi > span:last-child { font-size: clamp(12.5px, 0.95vw, 16px); color: var(--teks-2); }
+.ppg__sumbu {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--teks-3);
+}
+
+/* ---------- Statistik sesi ---------- */
+.statistik { display: flex; flex-direction: column; }
+.statistik__isi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--jarak);
+  margin-top: clamp(14px, 2vh, 22px);
+  flex: 1;
+  max-height: 260px;
+}
+.statistik__blok {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: clamp(14px, 1.3vw, 22px);
+  border-radius: 14px;
+  background: var(--abu-2);
+}
+.statistik__label { font-size: 13px; color: var(--teks-3); }
+.statistik__utama { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.statistik__angka {
+  font-size: clamp(32px, 3vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.statistik__satuan { font-size: clamp(13px, 0.95vw, 16px); color: var(--teks-3); }
+.statistik__minmaks { font-size: clamp(13px, 0.95vw, 15px); color: var(--teks-3); font-variant-numeric: tabular-nums; }
+.statistik__minmaks b { color: var(--teks); font-weight: 600; }
+
+/* ---------- Tren ---------- */
+.tren { display: flex; flex-direction: column; min-height: clamp(280px, 38vh, 420px); }
+.tren__ringkas { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.tren__angka {
+  font-size: clamp(30px, 2.6vw, 48px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.tren__satuan { font-size: clamp(15px, 1.2vw, 22px); color: var(--teks-3); }
+.tren__grafik { position: relative; flex: 1 1 0; min-height: 180px; margin-top: 10px; }
+.tren__grafik canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.tren__kosong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--teks-3);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------- Form (subjek & perbandingan) ---------- */
+.form-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: clamp(14px, 2vh, 20px);
+}
+.isian { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; min-width: 0; }
+.isian--kecil { flex: 0 1 150px; }
+.isian__label { font-size: 12.5px; color: var(--teks-3); }
+.isian input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--abu);
+  font-size: 15px;
+  color: var(--teks);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.isian input::placeholder { color: #a7abb2; }
+.isian input:focus { outline: none; border-color: var(--gelap); background: #fff; }
+
+.ringkas { margin-top: clamp(12px, 1.8vh, 18px); }
+.ringkas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--garis);
+  font-size: 14px;
+}
+.ringkas li:last-child { border-bottom: 0; }
+.ringkas span { color: var(--teks-3); }
+.ringkas b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Perbandingan oximeter (baris seperti daftar tagihan) ---------- */
+.banding__pesan {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--waspada-bg);
+  color: #9a4a06;
+  font-size: 13px;
+}
+.banding__daftar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak);
+  margin-top: 14px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.banding__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--abu-2);
+}
+.banding__no { background: #fff; }
+.banding__info { display: flex; flex-direction: column; gap: 2px; }
+.banding__info b { font-size: 15px; font-weight: 500; }
+.banding__info span { font-size: 12.5px; color: var(--teks-3); }
+.banding__lencana { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.lencana {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #d9effd;
+  color: #1f6fb2;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.banding__nilai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.banding__kosong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--abu-2);
+  font-size: 14px;
+  color: var(--teks-3);
+  text-align: center;
+}
+.banding__kosong-ikon { background: #fff; color: var(--teks-3); }
+
+/* Keterangan isi file CSV: hanya di halaman Subjek & Oximeter */
+.subjek__info { display: none; }
+body[data-tampilan="subjek"] .subjek__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--abu-2);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--teks-2);
+}
+.subjek__info .ikon-bulat { background: #fff; flex: none; }
+.subjek__info b { color: var(--teks); font-weight: 600; }
+
+/* ---------- Tampilan (menu): Monitor = semua, Tren & Statistik, Subjek & Oximeter ---------- */
+body[data-tampilan="tren"] .hero,
+body[data-tampilan="subjek"] .hero,
+body[data-tampilan="tren"] .kisi > :not(.statistik):not(.tren),
+body[data-tampilan="subjek"] .kisi > :not(.subjek):not(.banding) { display: none; }
+
+body[data-tampilan="tren"] .kisi,
+body[data-tampilan="subjek"] .kisi {
+  margin-top: var(--jarak-atas);
+  animation: muncul 0.25s ease-out;
+}
+body[data-tampilan="tren"] .kisi { grid-template-areas: "stat stat" "tren tren"; }
+body[data-tampilan="subjek"] .kisi { grid-template-areas: "subjek subjek" "banding banding"; }
+
+body[data-tampilan="tren"] .statistik__isi { max-height: none; grid-template-columns: 1fr; }
+body[data-tampilan="tren"] .statistik__angka { font-size: clamp(40px, 4.2vw, 80px); }
+body[data-tampilan="subjek"] .banding__daftar {
+  max-height: max(220px, calc(100vh - var(--tinggi-header) - 300px));
+}
+.banding { display: flex; flex-direction: column; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 10;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--gelap);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+.toast.is-muncul { animation: toast-muncul 0.25s ease-out; }
+
+/* ========================================================================
+   Animasi
+   ======================================================================== */
+@keyframes denyut {
+  0%   { transform: scale(1); }
+  14%  { transform: scale(1.24); }
+  28%  { transform: scale(0.96); }
+  42%  { transform: scale(1.08); }
+  70%, 100% { transform: scale(1); }
+}
+@keyframes denyut-halus {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.07); }
+}
+@keyframes kedip-lembut {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+@keyframes kedip-bahaya {
+  0%, 100% { background-color: #fff; box-shadow: inset 0 0 0 2px var(--bahaya); }
+  50%      { background-color: #fde3e3; box-shadow: inset 0 0 0 4px var(--bahaya); }
+}
+@keyframes denyut-alarm {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.6); }
+  50%      { box-shadow: 0 0 0 8px rgba(229, 72, 77, 0); }
+}
+@keyframes putar { to { transform: rotate(360deg); } }
+@keyframes muncul {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes toast-muncul {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ========================================================================
+   Responsif
+   ======================================================================== */
+
+/* Laptop/proyektor (lebar >= 1000 px) */
+@media (min-width: 1000px) and (min-height: 600px) {
+  /* Monitor: SEMUA kartu terlihat dalam satu layar tanpa scroll */
+  body[data-tampilan="monitor"] .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  body[data-tampilan="monitor"] .kisi {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      "bpm  ppg  subjek"
+      "spo2 ppg  banding"
+      "stat tren banding";
+  }
+  /* versi ringkas isi kartu di tampilan Monitor */
+  body[data-tampilan="monitor"] .kartu { padding: clamp(12px, 1.1vw, 22px) clamp(14px, 1.3vw, 24px); overflow: hidden; }
+  body[data-tampilan="monitor"] .subjek .kartu__sub,
+  body[data-tampilan="monitor"] .banding .kartu__sub,
+  body[data-tampilan="monitor"] .ringkas li:not(:nth-child(2)) { display: none; }
+  body[data-tampilan="monitor"] .ringkas,
+  body[data-tampilan="monitor"] .kartu__catatan { display: none; }
+  body[data-tampilan="monitor"] .ikon-bulat:not(.ikon-bulat--besar):not(.ikon-bulat--kecil) { width: 34px; height: 34px; font-size: 16px; }
+  body[data-tampilan="monitor"] .bar { margin-top: 6px; }
+  body[data-tampilan="monitor"] .ppg { gap: 8px; }
+  body[data-tampilan="monitor"] .ppg__grafik { min-height: 60px; }
+  body[data-tampilan="monitor"] .statistik__isi { margin-top: 10px; max-height: none; }
+  body[data-tampilan="monitor"] .statistik__blok { padding: 8px 14px; border-radius: 12px; gap: 2px; }
+  body[data-tampilan="monitor"] .statistik__label { font-size: 12px; }
+  body[data-tampilan="monitor"] .statistik__angka { font-size: clamp(22px, 2.1vw, 42px); }
+  body[data-tampilan="monitor"] .tren { min-height: 0; }
+  body[data-tampilan="monitor"] .tren__ringkas { display: none; margin-top: 2px; }
+  body[data-tampilan="monitor"] .tren__angka { font-size: clamp(20px, 1.8vw, 36px); }
+  body[data-tampilan="monitor"] .tren__satuan { font-size: clamp(13px, 1vw, 18px); }
+  body[data-tampilan="monitor"] .tren__grafik { min-height: 40px; margin-top: 4px; }
+  body[data-tampilan="monitor"] .segmen__item { padding: 4px 10px; font-size: 12px; }
+  body[data-tampilan="monitor"] .tombol-ikon { width: 32px; height: 32px; font-size: 15px; }
+  body[data-tampilan="monitor"] .form-baris { margin-top: 10px; gap: 8px; }
+  body[data-tampilan="monitor"] .isian { flex: 1 1 100px; gap: 4px; }
+  body[data-tampilan="monitor"] .isian--kecil { flex: 0 1 80px; }
+  body[data-tampilan="monitor"] .isian__label { font-size: 12px; }
+  body[data-tampilan="monitor"] .isian input { height: 38px; border-radius: 10px; font-size: 14px; padding: 0 12px; }
+  body[data-tampilan="monitor"] .banding .tombol--kecil { height: 38px; flex: 1 1 100%; }
+  body[data-tampilan="monitor"] .banding__daftar { max-height: none; flex: 1 1 0; min-height: 0; margin-top: 10px; }
+  body[data-tampilan="monitor"] .banding__item { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 8px 12px; border-radius: 10px; }
+  body[data-tampilan="monitor"] .banding__nilai { display: none; }
+  body[data-tampilan="monitor"] .banding__lencana { flex-direction: column; align-items: flex-end; gap: 4px; }
+  body[data-tampilan="monitor"] .banding__kosong { padding: 12px; font-size: 13px; }
+  body[data-tampilan="monitor"] .banding__kosong-ikon { display: none; }
+
+  body[data-tampilan="monitor"] .statistik__minmaks { font-size: 12.5px; }
+  body[data-tampilan="monitor"] .ringkas { margin-top: 8px; }
+  body[data-tampilan="monitor"] .ringkas li { padding: 6px 2px; font-size: 13px; }
+
+  /* Tren & Statistik / Subjek & Oximeter: dua kolom */
+  /* Kedua halaman memakai tinggi yang sama (sekitar 2/3 layar) agar seimbang */
+  body[data-tampilan="tren"] .kisi,
+  body[data-tampilan="subjek"] .kisi {
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: clamp(430px, 66vh, 720px);
+  }
+  body[data-tampilan="tren"] .kisi { grid-template-areas: "stat tren"; }
+  body[data-tampilan="subjek"] .kisi { grid-template-areas: "subjek banding"; }
+  body[data-tampilan="tren"] .tren { min-height: 0; }
+  body[data-tampilan="tren"] .statistik__angka { font-size: clamp(36px, 3.4vw, 64px); }
+  body[data-tampilan="subjek"] .kartu { display: flex; flex-direction: column; min-height: 0; }
+  body[data-tampilan="subjek"] .subjek__info { margin-top: auto; }
+  body[data-tampilan="subjek"] .banding__daftar { max-height: none; flex: 1 1 0; min-height: 0; }
+  body[data-tampilan="subjek"] .banding__kosong { flex: 1; }
+}
+
+/* Monitor di layar yang tidak terlalu lebar: kepala kartu oximeter cukup judul saja */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  body[data-tampilan="monitor"] #banding-rata { display: none; }
+}
+
+/* Layar tinggi (mis. 1920x1080): ruang cukup untuk angka tren & ringkasan sesi */
+@media (min-width: 1000px) and (min-height: 900px) {
+  body[data-tampilan="monitor"] .tren__ringkas { display: flex; }
+  body[data-tampilan="monitor"] .ringkas { display: block; }
+}
+
+/* Layar pendek (mis. 1366x768 dengan toolbar browser) */
+@media (min-width: 1000px) and (max-height: 780px) {
+  .hero__eyebrow { margin-bottom: 4px; }
+  .hero__judul { font-size: clamp(26px, 2.35vw, 40px); }
+  .hero__aksi { margin-top: 12px; }
+  .tombol { height: 38px; }
+  .status { padding-top: 12px; padding-bottom: 12px; }
+  .status__utama { margin: 6px 0; }
+  .kartu { padding-top: 14px; padding-bottom: 14px; }
+  body[data-tampilan="monitor"] .kartu__sub { display: none; }
+}
+
+@media (max-width: 1180px) {
+  .tim__nama { display: none; }
+}
+
+@media (max-width: 1060px) {
+  .nav__item { padding-left: 12px; padding-right: 12px; }
+}
+
+@media (max-width: 999px) {
+  .topbar { grid-template-columns: 1fr auto; padding-top: 8px; padding-bottom: 8px; row-gap: 6px; }
+  .nav { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+}
+
+/* Tablet / jendela sempit: satu kolom, halaman di-scroll */
+@media (max-width: 999px), (max-height: 599px) {
+  .hero { grid-template-columns: 1fr; }
+  .vital { min-height: 220px; }
+  .vital__nilai { flex: none; height: 130px; }
+  .ppg { min-height: 360px; }
+}
+
+@media (max-width: 720px) {
+  .nav { overflow-x: auto; max-width: 100%; justify-self: stretch; }
+  body[data-tampilan="monitor"] .kisi {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "bpm" "spo2" "ppg" "stat" "tren" "subjek" "banding";
+  }
+  .vital__nilai { height: auto; container-type: normal; flex-wrap: wrap; padding: 8px 0; }
+  .vital__angka { font-size: 76px; }
+  .vital__satuan { font-size: 22px; }
+  .vital__kaki { align-items: flex-start; text-align: left; }
+  .statistik__isi { grid-template-columns: 1fr; }
+  .banding__item { grid-template-columns: auto minmax(0, 1fr); }
+  .banding__lencana, .banding__nilai { grid-column: 2; justify-content: flex-start; align-items: flex-start; }
+}
